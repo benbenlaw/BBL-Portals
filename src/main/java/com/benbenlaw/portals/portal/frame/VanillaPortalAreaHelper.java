@@ -133,21 +133,21 @@ public class VanillaPortalAreaHelper extends PortalFrameTester {
 
     @Override
     public BlockPos doesPortalFitAt(Level world, BlockPos attemptPos, Direction.Axis axis) {
-        if (
-            isEmptySpace(world.getBlockState(attemptPos)) && isEmptySpace(
-                world.getBlockState(attemptPos.relative(axis, 1))
-            ) &&
-                isEmptySpace(world.getBlockState(attemptPos.above())) && isEmptySpace(
-                    world.getBlockState(attemptPos.relative(axis, 1).above())
-                ) &&
-                isEmptySpace(world.getBlockState(attemptPos.above(2))) && isEmptySpace(
-                    world.getBlockState(attemptPos.relative(axis, 1).above(2))
-                ) &&
-                canHoldPortal(world, attemptPos.below()) && canHoldPortal(world, attemptPos.relative(axis, 1).below())
-        )
-            return attemptPos;
+        return doesPortalFitAt(world, attemptPos, axis, 2, 3);
+    }
 
-        return null;
+    @Override
+    public BlockPos doesPortalFitAt(Level world, BlockPos attemptPos, Direction.Axis axis, int width, int height) {
+        for (int i = 0; i < width; i++) {
+            BlockPos column = attemptPos.relative(axis, i);
+            if (!canHoldPortal(world, column.below()))
+                return null;
+            for (int j = 0; j < height; j++) {
+                if (!isEmptySpace(world.getBlockState(column.above(j))))
+                    return null;
+            }
+        }
+        return attemptPos;
     }
 
     protected boolean isEmptySpace(BlockState blockState) {
@@ -231,42 +231,50 @@ public class VanillaPortalAreaHelper extends PortalFrameTester {
     }
 
     public void createPortal(Level world, BlockPos pos, BlockState frameBlock, Direction.Axis axis) {
+        createPortal(world, pos, frameBlock, axis, 2, 3);
+    }
+
+    @Override
+    public void createPortal(Level world, BlockPos pos, BlockState frameBlock, Direction.Axis axis, int width, int height) {
+        width = Mth.clamp(width, 2, maxWidth);
+        height = Mth.clamp(height, 3, maxHeight);
+
         Direction.Axis rotatedAxis = axis == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X;
-        for (int i = -1; i < 4; i++) {
+        // side columns of the frame
+        for (int i = -1; i <= height; i++) {
             world.setBlockAndUpdate(pos.above(i).relative(axis, -1), frameBlock);
-            world.setBlockAndUpdate(pos.above(i).relative(axis, 2), frameBlock);
+            world.setBlockAndUpdate(pos.above(i).relative(axis, width), frameBlock);
             if (i >= 0) {
                 fillAirAroundPortal(world, pos.above(i).relative(axis, -1).relative(rotatedAxis, 1));
-                fillAirAroundPortal(world, pos.above(i).relative(axis, 2).relative(rotatedAxis, 1));
+                fillAirAroundPortal(world, pos.above(i).relative(axis, width).relative(rotatedAxis, 1));
                 fillAirAroundPortal(world, pos.above(i).relative(axis, -1).relative(rotatedAxis, -1));
-                fillAirAroundPortal(world, pos.above(i).relative(axis, 2).relative(rotatedAxis, -1));
+                fillAirAroundPortal(world, pos.above(i).relative(axis, width).relative(rotatedAxis, -1));
             }
         }
-        for (int i = -1; i < 3; i++) {
+        // bottom and top rows of the frame
+        for (int i = -1; i <= width; i++) {
             world.setBlockAndUpdate(pos.above(-1).relative(axis, i), frameBlock);
-            world.setBlockAndUpdate(pos.above(3).relative(axis, i), frameBlock);
+            world.setBlockAndUpdate(pos.above(height).relative(axis, i), frameBlock);
 
-            fillAirAroundPortal(world, pos.above(3).relative(axis, i).relative(rotatedAxis, 1));
-            fillAirAroundPortal(world, pos.above(3).relative(axis, i).relative(rotatedAxis, -1));
+            fillAirAroundPortal(world, pos.above(height).relative(axis, i).relative(rotatedAxis, 1));
+            fillAirAroundPortal(world, pos.above(height).relative(axis, i).relative(rotatedAxis, -1));
         }
-        placeLandingPad(world, pos.below().relative(rotatedAxis, 1), frameBlock);
-        placeLandingPad(world, pos.below().relative(rotatedAxis, -1), frameBlock);
-        placeLandingPad(world, pos.below().relative(axis, 1).relative(rotatedAxis, 1), frameBlock);
-        placeLandingPad(world, pos.below().relative(axis, 1).relative(rotatedAxis, -1), frameBlock);
 
-        for (int i = 0; i < 2; i++) {
-            for (int j = 0; j < 3; j++) {
+        for (int i = 0; i < width; i++) {
+            placeLandingPad(world, pos.below().relative(axis, i).relative(rotatedAxis, 1), frameBlock);
+            placeLandingPad(world, pos.below().relative(axis, i).relative(rotatedAxis, -1), frameBlock);
+            for (int j = 0; j < height; j++) {
                 fillAirAroundPortal(world, pos.relative(axis, i).above(j).relative(rotatedAxis, 1));
                 fillAirAroundPortal(world, pos.relative(axis, i).above(j).relative(rotatedAxis, -1));
             }
         }
         // inits this instance based off of the newly created portal;
         this.lowerCorner = pos;
-        this.width = 2;
-        this.height = 3;
+        this.width = width;
+        this.height = height;
         this.axis = axis;
         this.world = world;
-        this.foundPortalBlocks = 6;
+        this.foundPortalBlocks = width * height;
 
         lightPortal(frameBlock.getBlock());
     }

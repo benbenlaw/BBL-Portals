@@ -98,7 +98,7 @@ public class CustomPortalHelper {
 
         PortalLink link = CustomPortalApiRegistry.getPortalLinkFromBase(portalBase);
         if (link != null) {
-            return link.getTintColor();
+            return link.getTintColor(world.dimension().identifier());
         }
 
         return 0x7F00FF;

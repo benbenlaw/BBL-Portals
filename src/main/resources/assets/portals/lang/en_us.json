@@ -5,10 +5,23 @@
 
   "category.portals.portal_recipe": "Portal",
 
+  "portals.message.requires_mount": "You must be riding something to use this portal",
+  "portals.message.requires_mount_type": "You must be riding a %s to use this portal",
+
+  "portals.jei.tooltip.requires_mount": "Must be riding an entity",
+  "portals.jei.tooltip.requires_mount_type": "Must be riding: %s",
+  "portals.jei.tooltip.from": "From: %s",
+  "portals.jei.tooltip.to": "To: %s",
+  "portals.jei.tooltip.lit_in": "Can only be lit in %s or %s",
+  "portals.jei.tooltip.lit_anywhere": "Can be lit in any dimension",
   "portals.jei.tooltip.rotate": "Portal Size: %s, %s",
   "portals.jei.tooltip.corners": "Corners not required",
   "portals.jei.tooltip.flat": "Flat Portal",
   "portals.jei.tooltip.nether": "Standing Portal",
+  "portals.jei.tooltip.circle": "Circle Portal",
+  "portals.jei.tooltip.travel_time": "Travel Time: %s ticks",
+  "portals.jei.tooltip.travel_time_default": "Travel Time: Default",
+  "portals.jei.tooltip.retains_size": "Retains Size",
   "portals.jei.tooltip.item_ignition": "Right Click with item to ignite the portal",
   "portals.jei.tooltip.fluid_ignition": "Consumes fluid to ignite the portal",
   "portals.jei.tooltip.place_block_ignition": "Place Block to ignite the portal"

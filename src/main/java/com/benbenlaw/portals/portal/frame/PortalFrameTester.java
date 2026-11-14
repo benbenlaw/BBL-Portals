@@ -100,6 +100,14 @@ public abstract class PortalFrameTester {
 
     public abstract BlockPos doesPortalFitAt(Level world, BlockPos attemptPos, Direction.Axis axis);
 
+    public BlockPos doesPortalFitAt(Level world, BlockPos attemptPos, Direction.Axis axis, int size1, int size2) {
+        return doesPortalFitAt(world, attemptPos, axis);
+    }
+
+    public void createPortal(Level world, BlockPos pos, BlockState frameBlock, Direction.Axis axis, int size1, int size2) {
+        createPortal(world, pos, frameBlock, axis);
+    }
+
     public abstract Vec3 getEntityOffsetInPortal(BlockUtil.FoundRectangle arg, Entity entity, Direction.Axis portalAxis);
 
     public abstract TeleportTransition getTPTargetInPortal(

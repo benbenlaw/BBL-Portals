@@ -2,11 +2,13 @@ package com.benbenlaw.portals.event.client;
 
 import com.benbenlaw.portals.Portals;
 import com.benbenlaw.portals.block.PortalsBlocks;
+import com.benbenlaw.portals.client.render.PortalPreviewLevel;
 import com.benbenlaw.portals.util.CustomPortalApiRegistry;
 import com.benbenlaw.portals.util.CustomPortalHelper;
 import com.benbenlaw.portals.util.PortalLink;
 import com.google.common.eventbus.Subscribe;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
@@ -33,9 +35,13 @@ public class BlockModels {
 
             @Override
             public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
-                Block block = CustomPortalHelper.getPortalBase(Minecraft.getInstance().level, pos);
+                // GUI previews aren't in the world, they carry their own tint
+                if (level instanceof PortalPreviewLevel preview) return 0xFF000000 | preview.tint();
+                ClientLevel clientLevel = Minecraft.getInstance().level;
+                if (clientLevel == null) return 0xFFFFFFFF;
+                Block block = CustomPortalHelper.getPortalBase(clientLevel, pos);
                 PortalLink link = CustomPortalApiRegistry.getPortalLinkFromBase(block);
-                if (link != null) return 0xFF000000 | link.colorID;
+                if (link != null) return 0xFF000000 | link.getTintColor(clientLevel.dimension().identifier());
                 return 0xFFFFFFFF;
             }
         };

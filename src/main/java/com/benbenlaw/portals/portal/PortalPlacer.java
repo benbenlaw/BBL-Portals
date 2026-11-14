@@ -80,6 +80,18 @@ public class PortalPlacer {
     }
 
     public static Optional<BlockUtil.FoundRectangle> createDestinationPortal(ServerLevel world, BlockPos blockPos, BlockState frameBlock, Direction.Axis axis) {
+        return createDestinationPortal(world, blockPos, frameBlock, axis, 0, 0);
+    }
+
+    public static Optional<BlockUtil.FoundRectangle> createDestinationPortal(
+        ServerLevel world,
+        BlockPos blockPos,
+        BlockState frameBlock,
+        Direction.Axis axis,
+        int size1,
+        int size2
+    ) {
+        boolean sized = size1 > 0 && size2 > 0;
 
         WorldBorder worldBorder = world.getWorldBorder();
         PortalLink link = CustomPortalApiRegistry.getPortalLinkFromBase(frameBlock.getBlock());
@@ -107,15 +119,23 @@ public class PortalPlacer {
 
             for (int y = topY; y >= bottomY; y--) {
                 if (canHoldPortal(world.getBlockState(testingPos.atY(y)))) {
-                    BlockPos testRect = portalFrameTester.doesPortalFitAt(world, testingPos.atY(y + 1), axis);
+                    BlockPos testRect = sized
+                        ? portalFrameTester.doesPortalFitAt(world, testingPos.atY(y + 1), axis, size1, size2)
+                        : portalFrameTester.doesPortalFitAt(world, testingPos.atY(y + 1), axis);
                     if (testRect != null) {
-                        portalFrameTester.createPortal(world, testRect, frameBlock, axis);
+                        if (sized)
+                            portalFrameTester.createPortal(world, testRect, frameBlock, axis, size1, size2);
+                        else
+                            portalFrameTester.createPortal(world, testRect, frameBlock, axis);
                         return Optional.of(portalFrameTester.getRectangle());
                     }
                 }
             }
         }
-        portalFrameTester.createPortal(world, blockPos, frameBlock, axis);
+        if (sized)
+            portalFrameTester.createPortal(world, blockPos, frameBlock, axis, size1, size2);
+        else
+            portalFrameTester.createPortal(world, blockPos, frameBlock, axis);
         return Optional.of(portalFrameTester.getRectangle());
     }
 

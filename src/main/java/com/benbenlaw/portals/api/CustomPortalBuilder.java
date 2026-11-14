@@ -10,6 +10,7 @@ import com.benbenlaw.portals.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -97,6 +98,53 @@ public class CustomPortalBuilder {
     public CustomPortalBuilder tintColor(int r, int g, int b) {
         portalLink.colorID = ColorUtil.getColorFromRGB(r, g, b);
         return this;
+    }
+
+    /**
+     * Specify a different color for the return portal, the portal in the destination dimension. By default it uses
+     * the same color as {@link #tintColor(int)}.
+     *
+     * @param color Single Color int value used for tinting.
+     */
+    public CustomPortalBuilder returnTintColor(int color) {
+        portalLink.returnColorID = color;
+        return this;
+    }
+
+    /**
+     * Specify a different color in RGB for the return portal, the portal in the destination dimension.
+     */
+    public CustomPortalBuilder returnTintColor(int r, int g, int b) {
+        portalLink.returnColorID = ColorUtil.getColorFromRGB(r, g, b);
+        return this;
+    }
+
+    /**
+     * Players can only travel through this portal while riding an entity, any entity will do. Players on foot and
+     * entities without a player riding them are not teleported.
+     */
+    public CustomPortalBuilder requireMount() {
+        portalLink.requiresMount = true;
+        portalLink.requiredMount = null;
+        return this;
+    }
+
+    /**
+     * Players can only travel through this portal while riding the given type of entity.
+     *
+     * @param entityType Identifier of the entity type the player has to be riding
+     */
+    public CustomPortalBuilder requireMount(Identifier entityType) {
+        portalLink.requiresMount = true;
+        portalLink.requiredMount = entityType;
+        return this;
+    }
+
+    /**
+     * Players can only travel through this portal while riding the given type of entity.
+     */
+    public CustomPortalBuilder requireMount(EntityType<?> entityType) {
+        return requireMount(BuiltInRegistries.ENTITY_TYPE.getKey(entityType));
     }
 
     /**
@@ -196,6 +244,15 @@ public class CustomPortalBuilder {
     }
 
     /**
+     * Specify that this is a circle portal, an upright ring of any diameter from 4 to 21. With
+     * {@link #forcedSize(int, int)} the width is the diameter.
+     */
+    public CustomPortalBuilder circlePortal() {
+        portalLink.portalFrameTester = Portals.CIRCLEPORTAL_FRAMETESTER;
+        return this;
+    }
+
+    /**
      * Specify a custom portal frame tester to be used.
      */
     public CustomPortalBuilder customFrameTester(Identifier frameTester) {
@@ -276,6 +333,24 @@ public class CustomPortalBuilder {
      */
     public CustomPortalBuilder showInJEI(boolean showInJEI) {
         portalLink.showInJEI = showInJEI;
+        return this;
+    }
+
+    /**
+     * How many ticks a player must stand in the portal before being teleported. By default the vanilla portal delay
+     * game rules are used.
+     */
+    public CustomPortalBuilder timeInPortalBeforeTeleportation(int ticks) {
+        portalLink.timeInPortalBeforeTeleportation = Math.max(0, ticks);
+        return this;
+    }
+
+    /**
+     * Whether a newly generated destination portal is built the same size as the portal that was entered. By default
+     * destination portals are always the minimum size.
+     */
+    public CustomPortalBuilder retainPortalSize(boolean retainPortalSize) {
+        portalLink.retainPortalSize = retainPortalSize;
         return this;
     }
 

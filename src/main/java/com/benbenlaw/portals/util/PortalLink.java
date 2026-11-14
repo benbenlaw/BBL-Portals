@@ -9,6 +9,8 @@ import com.benbenlaw.portals.event.PortalIgniteEvent;
 import com.benbenlaw.portals.event.PortalPreIgniteEvent;
 import com.benbenlaw.portals.event.PortalSoundEvent;
 import com.benbenlaw.portals.portal.frame.PortalFrameTester;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.world.entity.Entity;
@@ -37,7 +39,21 @@ public class PortalLink {
 
     public boolean showInJEI = true;
 
+    public boolean retainPortalSize = false;
+
+    /** Ticks a player must stand in the portal before teleporting, or -1 to use the vanilla portal delay game rules */
+    public int timeInPortalBeforeTeleportation = -1;
+
+    /** Whether a player has to be riding an entity to travel through the portal */
+    public boolean requiresMount = false;
+
+    /** Entity type the player has to be riding, or null for any entity. Only used with requiresMount */
+    public Identifier requiredMount;
+
     public int colorID;
+
+    /** Tint of the portal in the destination dimension (the return portal), or null to use the same tint as colorID */
+    public Integer returnColorID;
 
     public int forcedWidth, forcedHeight;
 
@@ -87,6 +103,28 @@ public class PortalLink {
         return dim.equals(returnDimID) || dim.equals(dimID);
     }
 
+    /**
+     * Whether the entity that entered the portal is allowed through. A riding player never enters a portal themselves,
+     * their mount does and carries them along, so with a mount requirement only mounts carrying a player may pass.
+     */
+    public boolean meetsTravelRequirements(Entity entity) {
+        if (!requiresMount)
+            return true;
+        if (entity instanceof Player || !entity.hasPassenger(passenger -> passenger instanceof Player))
+            return false;
+        return requiredMount == null || requiredMount.equals(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
+    }
+
+    public Component getTravelRequirementMessage() {
+        if (requiredMount != null) {
+            return Component.translatable(
+                "portals.message.requires_mount_type",
+                BuiltInRegistries.ENTITY_TYPE.getValue(requiredMount).getDescription()
+            );
+        }
+        return Component.translatable("portals.message.requires_mount");
+    }
+
     public PortalEvent<Entity, ShouldTeleport> getBeforeTPEvent() {
         return beforeTPEvent;
     }
@@ -129,6 +167,13 @@ public class PortalLink {
     }
 
     public int getTintColor() {
+        return colorID;
+    }
+
+    /** Tint of this portal when it is standing in the given dimension */
+    public int getTintColor(Identifier dimension) {
+        if (returnColorID != null && dimension != null && dimension.equals(dimID))
+            return returnColorID;
         return colorID;
     }
 

@@ -5,7 +5,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 
 public record PortalRecipe(
-
         Identifier fromDimension,
         Identifier toDimension,
         int portalWidth,
@@ -13,5 +12,11 @@ public record PortalRecipe(
         BlockState portalFrame,
         BlockState portalBlock,
         Identifier frameTester,
-        PortalIgnitionSource ignitionSource
+        PortalIgnitionSource ignitionSource,
+        int tintColor,
+        int timeInPortal,
+        boolean retainsSize,
+        boolean onlyLitInItsDimensions,
+        boolean requiresMount,
+        Identifier requiredMount
 ) {}

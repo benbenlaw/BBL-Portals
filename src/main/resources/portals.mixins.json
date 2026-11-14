@@ -11,6 +11,7 @@
   ],
   "client": [
     "client.RenderSectionRegionAccessor",
+    "client.GuiGraphicsExtractorAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

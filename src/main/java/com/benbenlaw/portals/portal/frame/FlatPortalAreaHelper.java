@@ -149,6 +149,53 @@ public class FlatPortalAreaHelper extends PortalFrameTester {
         lightPortal(frameBlock.getBlock());
     }
 
+    @Override
+    public void createPortal(Level world, BlockPos pos, BlockState frameBlock, Direction.Axis axis, int xSize, int zSize) {
+        // isValidFrame only accepts sizes below the max
+        xSize = Mth.clamp(xSize, 2, maxXSize - 1);
+        zSize = Mth.clamp(zSize, 2, maxZSize - 1);
+
+        for (int i = -1; i <= xSize; i++) {
+            world.setBlockAndUpdate(pos.relative(Direction.Axis.X, i).relative(Direction.Axis.Z, -1), frameBlock);
+            world.setBlockAndUpdate(pos.relative(Direction.Axis.X, i).relative(Direction.Axis.Z, zSize), frameBlock);
+        }
+        for (int i = -1; i <= zSize; i++) {
+            world.setBlockAndUpdate(pos.relative(Direction.Axis.Z, i).relative(Direction.Axis.X, -1), frameBlock);
+            world.setBlockAndUpdate(pos.relative(Direction.Axis.Z, i).relative(Direction.Axis.X, xSize), frameBlock);
+        }
+        for (int i = 0; i < xSize; i++) {
+            for (int j = 0; j < zSize; j++) {
+                BlockPos inner = pos.relative(Direction.Axis.X, i).relative(Direction.Axis.Z, j);
+                placeLandingPad(world, inner.below(), frameBlock);
+                fillAirAroundPortal(world, inner.above());
+                fillAirAroundPortal(world, inner.above(2));
+            }
+        }
+        // inits this instance based off of the newly created portal;
+        this.lowerCorner = pos;
+        this.xSize = xSize;
+        this.zSize = zSize;
+        this.world = world;
+        this.foundPortalBlocks = xSize * zSize;
+        lightPortal(frameBlock.getBlock());
+    }
+
+    @Override
+    public BlockPos doesPortalFitAt(Level world, BlockPos attemptPos, Direction.Axis axis, int xSize, int zSize) {
+        // whole footprint (portal + frame) must be free, with headroom above it
+        for (int i = -1; i <= xSize; i++) {
+            for (int j = -1; j <= zSize; j++) {
+                BlockPos check = attemptPos.relative(Direction.Axis.X, i).relative(Direction.Axis.Z, j);
+                for (int k = 0; k < 3; k++) {
+                    BlockState state = world.getBlockState(check.above(k));
+                    if (!state.canBeReplaced() || state.liquid())
+                        return null;
+                }
+            }
+        }
+        return attemptPos;
+    }
+
     protected void fillAirAroundPortal(Level world, BlockPos pos) {
         if (world.getBlockState(pos).isSolid())
             world.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_KNOWN_SHAPE);

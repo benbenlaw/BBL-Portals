@@ -154,13 +154,20 @@ public class CustomPortalBlock extends Block implements Portal {
     @Override
     public int getPortalTransitionTime(@NotNull ServerLevel world, @NotNull Entity entity) {
         if (entity instanceof Player playerEntity) {
+            if (entity.portalProcess != null) {
+                PortalLink link = CustomPortalApiRegistry.getPortalLinkFromBase(
+                    getPortalBase(world, entity.portalProcess.getEntryPosition())
+                );
+                if (link != null && link.timeInPortalBeforeTeleportation >= 0)
+                    return link.timeInPortalBeforeTeleportation;
+            }
             return Math.max(
                 1,
                 world.getGameRules()
                     .get(
                         playerEntity.getAbilities().invulnerable
-                            ? GameRules.PLAYERS_NETHER_PORTAL_DEFAULT_DELAY
-                            : GameRules.PLAYERS_NETHER_PORTAL_CREATIVE_DELAY
+                            ? GameRules.PLAYERS_NETHER_PORTAL_CREATIVE_DELAY
+                            : GameRules.PLAYERS_NETHER_PORTAL_DEFAULT_DELAY
                     )
             );
         } else {

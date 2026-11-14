@@ -6,6 +6,7 @@ import com.benbenlaw.portals.block.PortalsBlocks;
 import com.benbenlaw.portals.event.PortalSoundEvent;
 import com.benbenlaw.portals.integration.kubejs.KubeJSRegister;
 import com.benbenlaw.portals.portal.PortalPlacer;
+import com.benbenlaw.portals.portal.frame.CirclePortalAreaHelper;
 import com.benbenlaw.portals.portal.frame.FlatPortalAreaHelper;
 import com.benbenlaw.portals.portal.frame.VanillaPortalAreaHelper;
 import com.benbenlaw.portals.portal.linking.PortalLinkingStorage;
@@ -52,6 +53,7 @@ public class Portals{
     public static HashMap<Identifier, ResourceKey<Level>> DIMENSIONS = new HashMap<>();
     public static Identifier VANILLAPORTAL_FRAMETESTER = Identifier.fromNamespaceAndPath(MOD_ID, "vanillanether");
     public static Identifier FLATPORTAL_FRAMETESTER = Identifier.fromNamespaceAndPath(MOD_ID, "flat");
+    public static Identifier CIRCLEPORTAL_FRAMETESTER = Identifier.fromNamespaceAndPath(MOD_ID, "circle");
     public static PortalLinkingStorage PORTAL_LINKING_STORAGE;
 
     public Portals(final IEventBus eventBus, final ModContainer modContainer) {
@@ -62,6 +64,7 @@ public class Portals{
 
         CustomPortalApiRegistry.registerPortalFrameTester(VANILLAPORTAL_FRAMETESTER, VanillaPortalAreaHelper::new);
         CustomPortalApiRegistry.registerPortalFrameTester(FLATPORTAL_FRAMETESTER, FlatPortalAreaHelper::new);
+        CustomPortalApiRegistry.registerPortalFrameTester(CIRCLEPORTAL_FRAMETESTER, CirclePortalAreaHelper::new);
 
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             eventBus.addListener(Portals::onClientSetup);
@@ -140,6 +143,19 @@ public class Portals{
                         .customFrameTester(Portals.FLATPORTAL_FRAMETESTER)
                         .tintColor(0x007F7F)
                         .forcedSize(6, 10)
+                        .registerPortal();
+            });
+
+            event.enqueueWork(() -> {
+                CustomPortalBuilder.beginPortal()
+                        .frameBlock(Blocks.COPPER_BLOCK)
+                        .lightWithItem(Items.FLINT_AND_STEEL)
+                        .destDimID(Level.NETHER.identifier())
+                        .circlePortal()
+                        .forcedSize(11, 10)
+                        .retainPortalSize(true)
+                        .tintColor(0xFF6A00)
+                        .returnTintColor(0x00FF21)
                         .registerPortal();
             });
 

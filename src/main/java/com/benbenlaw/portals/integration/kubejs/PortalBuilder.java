@@ -113,6 +113,12 @@ public class PortalBuilder implements KubeStartupEvent {
             return this;
         }
 
+        @Info("(Optional) Use the circle portal style, an upright ring of any diameter from 4 to 21. With forcedSize the width is the diameter")
+        public PortalMaker circlePortal() {
+            this.builder.circlePortal();
+            return this;
+        }
+
         @Info("Set the dimension to travel to when the portal is used")
         public PortalMaker setDestination(Identifier dimension) {
             this.builder.destDimID(dimension);
@@ -128,6 +134,18 @@ public class PortalBuilder implements KubeStartupEvent {
         @Info("(Optional) Set the RGB color for the portal's tint")
         public PortalMaker tint(int hex) {
             this.builder.tintColor(hex);
+            return this;
+        }
+
+        @Info("(Optional) [Defaults to the portal's tint] Set the RGB color for the tint of the return portal, the portal in the destination dimension")
+        public PortalMaker returnTint(int r, int g, int b) {
+            this.builder.returnTintColor(r, g, b);
+            return this;
+        }
+
+        @Info("(Optional) [Defaults to the portal's tint] Set the RGB color for the tint of the return portal, the portal in the destination dimension")
+        public PortalMaker returnTint(int hex) {
+            this.builder.returnTintColor(hex);
             return this;
         }
 
@@ -203,6 +221,30 @@ public class PortalBuilder implements KubeStartupEvent {
         @Info("(Optional) Whether the portal shows in JEI, default true")
         public PortalMaker showInJEI(Boolean showInJEI) {
             this.builder.showInJEI(showInJEI);
+            return this;
+        }
+
+        @Info("(Optional) Whether the portal generated on the other side is built the same size as the portal that was entered, default false")
+        public PortalMaker retainPortalSize(boolean retainPortalSize) {
+            this.builder.retainPortalSize(retainPortalSize);
+            return this;
+        }
+
+        @Info("(Optional) How many ticks a player must stand in the portal before being teleported, defaults to the vanilla portal delay game rules")
+        public PortalMaker timeInPortalBeforeTeleportation(int ticks) {
+            this.builder.timeInPortalBeforeTeleportation(ticks);
+            return this;
+        }
+
+        @Info("(Optional) Players can only travel through the portal while riding an entity, any entity will do")
+        public PortalMaker requireMount() {
+            this.builder.requireMount();
+            return this;
+        }
+
+        @Info("(Optional) Players can only travel through the portal while riding the given entity type (as in minecraft:horse)")
+        public PortalMaker requireMount(Identifier entityType) {
+            this.builder.requireMount(entityType);
             return this;
         }
 

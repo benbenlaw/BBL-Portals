@@ -1,12 +1,10 @@
 package com.benbenlaw.portals.integration.jei;
 
 import com.benbenlaw.portals.Portals;
-import com.benbenlaw.portals.block.CustomPortalBlock;
+import com.benbenlaw.portals.client.render.PortalPreviewRenderState;
+import com.benbenlaw.portals.client.render.PortalPreviewRenderer;
+import com.benbenlaw.portals.mixin.client.GuiGraphicsExtractorAccessor;
 import com.benbenlaw.portals.util.PortalIgnitionSource;
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
@@ -19,19 +17,15 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector2f;
 
 import java.util.*;
 
@@ -39,6 +33,14 @@ public class PortalCategory implements IRecipeCategory<PortalRecipe> {
 
     public final static Identifier TEXTURE = Portals.identifier("textures/gui/jei_portal_category.png");
     static final IRecipeType<PortalRecipe> RECIPE_TYPE = IRecipeType.create(Portals.MOD_ID, "portal_category", PortalRecipe.class);
+
+    private static final int PREVIEW_LEFT = 10;
+    private static final int PREVIEW_TOP = 20;
+    private static final int PREVIEW_RIGHT = 130;
+    private static final int PREVIEW_BOTTOM = 100;
+    private static final float PREVIEW_SCALE = 60.0f;
+
+    private static final Map<Identifier, PortalPreviewRenderer> RENDERERS = new HashMap<>();
 
     private final int height = 100;
     private final int width = 140;
@@ -123,12 +125,22 @@ public class PortalCategory implements IRecipeCategory<PortalRecipe> {
     @Override
     public void getTooltip(ITooltipBuilder tooltip, PortalRecipe recipe, IRecipeSlotsView recipeSlotsView, double mouseX, double mouseY) {
 
-        double left = 21;
-        double top = 20;
-        double right = 115;
-        double bottom = 100;
+        double left = PREVIEW_LEFT;
+        double top = PREVIEW_TOP;
+        double right = PREVIEW_RIGHT;
+        double bottom = PREVIEW_BOTTOM;
 
         if (mouseX >= left && mouseX <= right && mouseY >= top && mouseY <= bottom) {
+            String from = formatDimensionName(recipe.fromDimension());
+            String to = formatDimensionName(recipe.toDimension());
+            tooltip.add(Component.translatable("portals.jei.tooltip.from", from));
+            tooltip.add(Component.translatable("portals.jei.tooltip.to", to));
+            if (recipe.onlyLitInItsDimensions()) {
+                tooltip.add(Component.translatable("portals.jei.tooltip.lit_in", from, to));
+            } else {
+                tooltip.add(Component.translatable("portals.jei.tooltip.lit_anywhere"));
+            }
+
             int height = recipe.portalHeight();
             int width = recipe.portalWidth();
             tooltip.add(Component.translatable("portals.jei.tooltip.rotate", width, height));
@@ -141,123 +153,81 @@ public class PortalCategory implements IRecipeCategory<PortalRecipe> {
             if (Objects.equals(recipe.frameTester(), Identifier.fromNamespaceAndPath(Portals.MOD_ID, "flat"))) {
                 tooltip.add(Component.translatable("portals.jei.tooltip.flat"));
             }
+
+            if (Objects.equals(recipe.frameTester(), Portals.CIRCLEPORTAL_FRAMETESTER)) {
+                tooltip.add(Component.translatable("portals.jei.tooltip.circle"));
+            }
+
+            // negative means the portal uses the vanilla portal delay game rules
+            if (recipe.timeInPortal() >= 0) {
+                tooltip.add(Component.translatable("portals.jei.tooltip.travel_time", recipe.timeInPortal()));
+            } else {
+                tooltip.add(Component.translatable("portals.jei.tooltip.travel_time_default"));
+            }
+
+            if (recipe.requiresMount()) {
+                if (recipe.requiredMount() != null) {
+                    tooltip.add(Component.translatable(
+                            "portals.jei.tooltip.requires_mount_type",
+                            BuiltInRegistries.ENTITY_TYPE.getValue(recipe.requiredMount()).getDescription()
+                    ));
+                } else {
+                    tooltip.add(Component.translatable("portals.jei.tooltip.requires_mount"));
+                }
+            }
+
+            if (recipe.retainsSize()) {
+                tooltip.add(Component.translatable("portals.jei.tooltip.retains_size"));
+            }
         }
+    }
+
+    // minecraft:the_nether -> The Nether
+    private static String formatDimensionName(Identifier dimension) {
+        if (dimension == null) return "Unknown";
+
+        StringBuilder formatted = new StringBuilder();
+        for (String word : dimension.getPath().split("[_/]")) {
+            if (word.isEmpty()) continue;
+            if (!formatted.isEmpty()) formatted.append(' ');
+            formatted.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+        }
+        return formatted.toString();
     }
 
     @Override
     public void draw(PortalRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
-        /*
-        PoseStack poseStack = guiGraphics.pose();
-        //RenderSystem.enableDepthTest();
-        //Lighting.setupFor3DItems();
-
-        poseStack.pushPose();
-        poseStack.translate(70, 60, 50);
-
-        float scale = 70f / Math.max(recipe.portalHeight(), recipe.portalWidth());
-        poseStack.scale(scale, -scale, scale);
-
-        float angle = (System.currentTimeMillis() % 10000L) / 10000.0F * 360.0F;
-        poseStack.mulPose(Axis.YP.rotationDegrees(angle));
-
-        if (Objects.equals(recipe.frameTester(), Identifier.fromNamespaceAndPath(Portals.MOD_ID, "vanillanether"))) {
-            BlockState frame = recipe.portalFrame();
-            BlockState portal = recipe.portalBlock();
-            renderNetherPortalLike(frame, portal, recipe.portalWidth(), recipe.portalHeight(), poseStack);
-        }
-
-        if (Objects.equals(recipe.frameTester(), Identifier.fromNamespaceAndPath(Portals.MOD_ID, "flat"))) {
-            BlockState frame = recipe.portalFrame();
-            BlockState portal = recipe.portalBlock().setValue(CustomPortalBlock.AXIS, Direction.Axis.Y);
-
-            poseStack.mulPose(Axis.XP.rotationDegrees(40));
-
-            renderEndPortalLike(frame, portal, recipe.portalWidth(), recipe.portalHeight(), poseStack);
-        }
-
-        poseStack.popPose();
-
-        //Lighting.setupForFlatItems();
-        //RenderSystem.disableDepthTest();
-
-         */
-
-    }
-
-    /*
-    private void renderNetherPortalLike(BlockState frame, BlockState portal, int width, int height, PoseStack poseStack) {
-
         Minecraft mc = Minecraft.getInstance();
-        BlockRenderDispatcher dispatcher = mc.getBlockRenderer();
-        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
+        if (mc.level == null)
+            return;
 
-        for (int x = 0; x < width; x++) {
-            for (int y = 0; y < height; y++) {
-                boolean isFrame = x == 0 || x == width - 1 || y == 0 || y == height - 1;
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, 0, 0, 0, 0, width, height, width, height);
 
-                BlockState state = isFrame ? frame : portal;
+        Vector2f min = guiGraphics.pose().transformPosition(new Vector2f(PREVIEW_LEFT, PREVIEW_TOP));
+        Vector2f max = guiGraphics.pose().transformPosition(new Vector2f(PREVIEW_RIGHT, PREVIEW_BOTTOM));
 
-                poseStack.pushPose();
-                poseStack.translate(x - width / 2.0, y - height / 2.0, 0);
+        float rotation = (System.currentTimeMillis() % 10000L) / 10000.0F * 360.0F;
+        boolean flat = Objects.equals(recipe.frameTester(), Portals.FLATPORTAL_FRAMETESTER);
 
-                dispatcher.renderSingleBlock(
-                        state,
-                        poseStack,
-                        buffer,
-                        0xF000F0,
-                        OverlayTexture.NO_OVERLAY,
-                        mc.level,
-                        BlockPos.ZERO,
-                        layer -> layer == ChunkSectionLayer.TRANSLUCENT
-                );
+        PortalPreviewRenderState state = new PortalPreviewRenderState(
+                recipe.portalFrame(),
+                recipe.portalBlock(),
+                recipe.portalWidth(),
+                recipe.portalHeight(),
+                flat,
+                Objects.equals(recipe.frameTester(), Portals.CIRCLEPORTAL_FRAMETESTER),
+                recipe.tintColor(),
+                rotation,
+                PREVIEW_SCALE,
+                Math.round(min.x), Math.round(min.y), Math.round(max.x), Math.round(max.y)
+        );
 
-                poseStack.popPose();
-            }
-        }
+        PortalPreviewRenderer renderer = RENDERERS.computeIfAbsent(
+                getIdentifier(recipe),
+                id -> new PortalPreviewRenderer(mc.renderBuffers().bufferSource())
+        );
 
-        buffer.endBatch();
-
-
-
+        GuiRenderState guiRenderState = ((GuiGraphicsExtractorAccessor) guiGraphics).getGuiRenderState();
+        renderer.prepare(state, guiRenderState, mc.getWindow().getGuiScale());
     }
-
-    private void renderEndPortalLike(BlockState frame, BlockState portal, int width, int length, PoseStack poseStack) {
-        Minecraft mc = Minecraft.getInstance();
-        BlockRenderDispatcher dispatcher = mc.getBlockRenderer();
-        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
-
-        for (int x = 0; x < width; x++) {
-            for (int z = 0; z < length; z++) {
-
-                boolean isFrame =
-                        x == 0 || x == width - 1 ||
-                                z == 0 || z == length - 1;
-
-                BlockState state = isFrame ? frame : portal;
-
-                poseStack.pushPose();
-                poseStack.translate(
-                        x - width / 2.0,
-                        0,
-                        z - length / 2.0
-                );
-
-                dispatcher.renderSingleBlock(
-                        state,
-                        poseStack,
-                        buffer,
-                        0xF000F0,
-                        OverlayTexture.NO_OVERLAY,
-                        mc.level,
-                        BlockPos.ZERO,
-                        layer -> layer == ChunkSectionLayer.TRANSLUCENT
-                );
-                poseStack.popPose();
-            }
-        }
-
-        buffer.endBatch();
-    }
-
-     */
 }

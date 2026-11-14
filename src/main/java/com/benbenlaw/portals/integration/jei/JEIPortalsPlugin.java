@@ -1,6 +1,8 @@
 package com.benbenlaw.portals.integration.jei;
 
 import com.benbenlaw.portals.Portals;
+import com.benbenlaw.portals.block.CustomPortalBlock;
+import com.benbenlaw.portals.portal.frame.CirclePortalAreaHelper;
 import com.benbenlaw.portals.portal.frame.PortalFrameTester;
 import com.benbenlaw.portals.util.CustomPortalApiRegistry;
 import com.benbenlaw.portals.util.PortalLink;
@@ -56,15 +58,26 @@ public class JEIPortalsPlugin implements IModPlugin {
                 height = link.forcedHeight != 0 ? link.forcedHeight + 2 : 5;
             }
 
+            if (Objects.equals(link.portalFrameTester, Portals.CIRCLEPORTAL_FRAMETESTER)) {
+                width = (link.forcedWidth != 0 ? link.forcedWidth : CirclePortalAreaHelper.DEFAULT_DIAMETER) + 2;
+                height = width;
+            }
+
             recipes.add(new PortalRecipe(
-                    link.fromDimension(),
-                    link.toDimension(),
+                    link.returnDimID,
+                    link.dimID,
                     width,
                     height,
                     BuiltInRegistries.BLOCK.getValue(link.block).defaultBlockState(),
-                    link.portalBlock.get().defaultBlockState(),
+                    link.portalBlock.get().defaultBlockState().setValue(CustomPortalBlock.PORTAL_TEXTURES, link.portalTexture),
                     link.portalFrameTester,
-                    link.portalIgnitionSource
+                    link.portalIgnitionSource,
+                    link.getTintColor(),
+                    link.timeInPortalBeforeTeleportation,
+                    link.retainPortalSize,
+                    link.onlyIgnitableInReturnDim,
+                    link.requiresMount,
+                    link.requiredMount
             ));
         }
         registration.addRecipes(PortalCategory.RECIPE_TYPE, recipes);

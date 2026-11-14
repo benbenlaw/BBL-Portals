@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -30,6 +31,11 @@ public class CustomTeleporter {
         PortalLink link = CustomPortalApiRegistry.getPortalLinkFromBase(portalBase);
         if (link == null)
             return null;
+        if (!link.meetsTravelRequirements(entity)) {
+            if (entity instanceof Player player)
+                player.sendOverlayMessage(link.getTravelRequirementMessage());
+            return null;
+        }
         if (link.getBeforeTPEvent().execute(entity) == ShouldTeleport.CANCEL_TP)
             return null;
         ResourceKey<Level> destKey = world.dimension() == Portals.DIMENSIONS.get(
@@ -102,9 +108,12 @@ public class CustomTeleporter {
             entity.getY(),
             Mth.clamp(entity.getZ() * scaleFactor, zMin, zMax)
         );
-        Optional<BlockUtil.FoundRectangle> portal = PortalPlacer.createDestinationPortal(destination, blockPos3, frameBlock, axis);
+        PortalLink link = CustomPortalApiRegistry.getPortalLinkFromBase(frameBlock.getBlock());
+        // 0 = default size; otherwise copy the inner size of the portal that was entered
+        int size1 = link.retainPortalSize ? portalFramePos.axis1Size : 0;
+        int size2 = link.retainPortalSize ? portalFramePos.axis2Size : 0;
+        Optional<BlockUtil.FoundRectangle> portal = PortalPlacer.createDestinationPortal(destination, blockPos3, frameBlock, axis, size1, size2);
         if (portal.isPresent()) {
-            PortalLink link = CustomPortalApiRegistry.getPortalLinkFromBase(frameBlock.getBlock());
             PortalFrameTester portalFrameTester = link.getFrameTester().createInstanceOfPortalFrameTester();
 
             Portals.PORTAL_LINKING_STORAGE.createLink(
