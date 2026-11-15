@@ -152,7 +152,7 @@ public class Portals{
                         .lightWithItem(Items.FLINT_AND_STEEL)
                         .destDimID(Level.NETHER.identifier())
                         .circlePortal()
-                        .forcedSize(11, 10)
+                        .forcedSize(11, 11)
                         .retainPortalSize(true)
                         .tintColor(0xFF6A00)
                         .returnTintColor(0x00FF21)

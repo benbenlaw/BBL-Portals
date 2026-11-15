@@ -211,10 +211,13 @@ public class CirclePortalAreaHelper extends PortalFrameTester {
         return lowerCorner != null && diameter >= MIN_DIAMETER && diameter <= MAX_DIAMETER;
     }
 
-    /** For circles the forced width is the diameter, the forced height is only checked if it is set */
+    /**
+     * For circles the forced width is the diameter. The forced height is ignored, a circle is as tall as it is wide,
+     * so a height that differs from the width must not stop the portal from lighting.
+     */
     @Override
     public boolean isRequestedSize(int attemptWidth, int attemptHeight) {
-        return (attemptWidth == 0 || diameter == attemptWidth) && (attemptHeight == 0 || diameter == attemptHeight);
+        return attemptWidth == 0 || diameter == attemptWidth;
     }
 
     @Override
